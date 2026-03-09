@@ -8,7 +8,7 @@
 // means it needs to match what's registered in the Webex app settings.
 
 const CLIENT_ID    = 'C00ab95fbf61c642e098cfe2b5aaa520adf9c019b5c382ddc88b60c41b9c4d78e';
-const REDIRECT_URI = 'http://localhost:3000/auth/callback';
+const REDIRECT_URI = 'https://activeo-awslab.cccare.fr/WebExOutboundDialer/auth/callback';
 const SCOPES       = 'cjp:user';
 
 // ─── UI Helpers ───────────────────────────────────────────────────────────────
