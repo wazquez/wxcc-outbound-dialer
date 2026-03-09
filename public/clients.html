@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+:root{
+  --md-bg: #f5f7f8;
+  --md-surface: #ffffff;
+  --md-accent: #0072c6;
+  --md-accent-2: #00b388;
+  --md-text: #222;
+  --md-muted: #6b7280;
+}
+
+html,body{height:100%;}
+
+body{
+  margin:0;
+  padding:26px;
+  padding-top: 90px; /* space for the fixed agent panel */
+  background:var(--md-bg);
+  font-family: Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color:var(--md-text);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* ── Agent Panel ─────────────────────────────────────────────────────────── */
+#agent-panel {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  background: #1e1e2e;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 13px;
+}
+
+#agent-panel button {
+  padding: 6px 16px;
+  border-radius: 6px;
+  border: none;
+  background: #049fd9;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#agent-panel button:hover { background: #0380ae; }
+
+
+#agent-status {
+  font-weight: bold;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #333;
+  margin-left: auto;
+}
+
+#agent-status.ready { background: #155724; color: #d4edda; }
+#agent-status.error { background: #721c24; color: #f8d7da; }
+
+/* ── Existing styles ─────────────────────────────────────────────────────── */
+.container{max-width:1100%;margin:0 auto}
+
+.md-card{background:var(--md-surface);border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.08);overflow:hidden}
+.md-card__header{padding:20px 24px 0}
+.md-card__title{margin:0;font-size:18px;font-weight:700}
+.md-card__body{padding:14px 22px 22px}
+
+.md-table{width:100%;border-collapse:collapse;font-size:14px}
+.md-table__head{background:transparent}
+.md-table__row th{padding:12px 10px;text-align:left;font-weight:700;color:var(--md-text);border-bottom:8px solid transparent}
+.md-table__body tr{border-bottom:1px solid rgba(16,24,40,0.06)}
+.md-table__body td{padding:10px;vertical-align:middle}
+
+.md-table--striped .md-table__body tr:nth-child(even){background:rgba(16,24,40,0.02)}
+
+.md-button{display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:16px;border:none;font-size:13px;font-weight:500;line-height:1.0;cursor:pointer;transition:background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;font-family:'CiscoSansTT Regular', 'Helvetica Neue', Helvetica, Arial, sans-serif;text-decoration:none;white-space:nowrap;min-width:80px;position:relative;}
+.md-button:hover{box-shadow:0 1px 4px rgba(0, 0, 0, 0.2);}
+.md-button:active{box-shadow:inset 0 1px 2px rgba(0, 0, 0, 0.2);}
+.md-button:focus{outline:2px solid #00BCF2;outline-offset:2px;}
+.md-button:disabled{opacity:0.4;cursor:not-allowed;}
+
+.md-button--primary{background-color:#007AA3;color:#ffffff;}
+.md-button--primary:hover{background-color:#005A7A;}
+.md-button--primary:active{background-color:#004A63;}
+
+.md-button--success{background-color:#00AA5A;color:#ffffff;}
+.md-button--success:hover{background-color:#008A48;}
+.md-button--success:active{background-color:#006A36;}
+
+.md-button--call{background-color:#00b388;color:#ffffff;}
+.md-button--call:hover{background-color:#008A68;}
+.md-button--call:disabled{opacity:0.4;cursor:not-allowed;}
+
+td.actions{white-space:nowrap}
+
+@media (max-width:900px){
+  .md-table__row th, .md-table__body td{font-size:14px}
+  .md-card__title{font-size:20px}
+  td.actions{display:flex;gap:8px;flex-wrap:wrap}
+  .md-button{font-size:13px;padding:6px 12px}
+}
+</style>
+</head>
+<body>
+
+<!-- Agent Panel -->
+<div id="agent-panel">
+  <button onclick="ccApp.login()">Login with Webex</button>
+  <div id="agent-status">Not connected</div>
+</div>
+
+<div class="container">
+  <div class="md-card">
+    <div class="md-card__header">
+      <h1 class="md-card__title">Liste des Clients</h1>
+    </div>
+    <div class="md-card__body">
+      <table class="md-table md-table--striped">
+        <thead class="md-table__head">
+          <tr class="md-table__row">
+            <th>Client</th>
+            <th>Nom</th>
+            <th>Téléphone</th>
+            <th>Email</th>
+            <th>Adresse</th>
+            <th>Gestionnaire</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody class="md-table__body" id="tableBody">
+        </tbody>
+      </table>
+      <br>
+      <a href="https://storage.googleapis.com/gcp-wxcctoolkit-nprd-41927.appspot.com/projects/KNrWv2mZ03/index.html" class="md-button md-button--success">Créer Client</a>
+    </div>
+  </div>
+</div>
+
+<script>
+
+async function loadClients () {
+  try {
+    const response = await fetch ('/api/get-clients');
+    if (!response.ok) {
+      throw new Error(`Error getting list of clients from Back-End: ${response.status}`);
+    }
+    const records = await response.json();
+    const tableBody = document.getElementById('tableBody');
+    
+    // ── TEST RECORD ──────────────────────────────────────────────────────────────
+    // Temporary dummy client added for local testing — remove this block when done.
+    // To remove: delete everything from here to the matching "── END TEST RECORD ──" comment.
+    records.push({
+      fields: {
+        ClientId:     'TEST-001',
+        Nom:          'John Doe',
+        Telephone:    '0800770400',
+        Email:        'jdoe@email.com',
+        Adresse:      '13 rue de la pompe, Paris',
+        Gestionnaire: 'Victor Vazquez'
+      }
+    });
+    // ── END TEST RECORD ──────────────────────────────────────────────────────────
+    records.forEach(record => {
+      const tr = document.createElement('tr');
+
+      const tdClient = document.createElement('td');
+      tdClient.textContent = record.fields.ClientId || '';
+      tr.appendChild(tdClient);
+
+      const tdType = document.createElement('td');
+      tdType.textContent = record.fields.Nom || '';
+      tr.appendChild(tdType);
+
+      const tdTelephone = document.createElement('td');
+      tdTelephone.textContent = record.fields.Telephone || '';
+      tr.appendChild(tdTelephone);
+
+      const tdEmail = document.createElement('td');
+      tdEmail.textContent = record.fields.Email || '';
+      tr.appendChild(tdEmail);
+
+      const tdAdresse = document.createElement('td');
+      tdAdresse.textContent = record.fields.Adresse || '';
+      tr.appendChild(tdAdresse);
+
+      const tdGestionnaire = document.createElement('td');
+      tdGestionnaire.textContent = record.fields.Gestionnaire || '';
+      tr.appendChild(tdGestionnaire);
+
+      const tdAction = document.createElement('td');
+      tdAction.className = 'actions';
+
+      const buttonFiche = document.createElement('button');
+      buttonFiche.textContent = 'Fiche';
+      buttonFiche.className = 'md-button md-button--primary';
+      buttonFiche.onclick = () => window.location.href = 'https://storage.googleapis.com/gcp-wxcctoolkit-nprd-41927.appspot.com/projects/AcUqnGu7Yb/index.html?clientId=' + record.fields.ClientId;
+      tdAction.appendChild(buttonFiche);
+
+      tdAction.appendChild(document.createTextNode(' '));
+
+      const buttonSinistres = document.createElement('button');
+      buttonSinistres.textContent = 'Sinistres';
+      buttonSinistres.className = 'md-button md-button--primary';
+      buttonSinistres.onclick = () => window.location.href = 'https://storage.googleapis.com/gcp-wxcctoolkit-nprd-41927.appspot.com/projects/ZoAwVcbRjc/index.html?clientid=' + record.fields.ClientId + '&nom=' + encodeURIComponent(record.fields.Nom);
+      tdAction.appendChild(buttonSinistres);
+
+      tdAction.appendChild(document.createTextNode(' '));
+
+      const buttonAppeler = document.createElement('button');
+      buttonAppeler.textContent = 'Appeler';
+      buttonAppeler.className = 'md-button md-button--call';
+      buttonAppeler.onclick = () => ccApp.dial(record.fields.Telephone);
+      tdAction.appendChild(buttonAppeler); 
+
+      tr.appendChild(tdAction);
+      tableBody.appendChild(tr);
+    });
+  }
+  catch (error) {
+    console.error('Error loading clients:', error);
+    document.getElementById('tableBody').innerHTML =
+        `<tr><td colspan="7" style="text-align:center;color:red;">
+            Failed to load clients. Please try again.
+        </td></tr>`;
+  }
+}
+
+loadClients ();
+</script>
+
+<script src="app.js"></script>
+
+</body>
+</html>
