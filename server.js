@@ -124,8 +124,8 @@ app.post('/api/dial', async (req, res) => {
 
     // Config for CAA PoC tenant
     const dialConfig = {
-        origin:       '+33189312315',
-        entryPointId: '35ace7a3-d29c-454b-8db7-43197aff6f71'
+        origin:       '+33189312317',
+        entryPointId: '49a7dc32-b08d-4c73-a41f-c13204cf3de0'
     };
 
     const body = JSON.stringify({
